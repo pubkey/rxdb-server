@@ -647,6 +647,42 @@ describe('endpoint-rest.test.ts', () => {
 
             await col.database.close();
         });
+        it('should use the current auth data to filter the results of an open stream', async () => {
+            const col = await humansCollection.create(0);
+            await col.insert(schemaObjects.humanData('alice-doc', 1, headers.userid));
+            let currentUserId = headers.userid;
+            const port = await nextPort();
+            const server = await createRxServer({
+                adapter: TEST_SERVER_ADAPTER,
+                database: col.database,
+                authHandler: () => ({
+                    validUntil: Date.now() + 100000,
+                    data: { userid: currentUserId }
+                }),
+                port
+            });
+            const endpoint = await server.addRestEndpoint({
+                name: randomToken(10),
+                collection: col,
+                queryModifier
+            });
+            await server.start();
+            const client = createRestClient<HumanDocumentType>('http://localhost:' + port + '/' + endpoint.urlPath, headers);
+
+            const emitted: HumanDocumentType[][] = [];
+            const sub = client.observeQuery({ selector: {} }).subscribe(result => emitted.push(result));
+            await waitUntil(() => emitted.length === 1);
+            assert.deepStrictEqual(ensureNotFalsy(emitted[0]).map(d => d.passportId), ['alice-doc']);
+
+            // the user has no longer access to the documents of the old userid
+            currentUserId = 'bob';
+            await col.insert(schemaObjects.humanData('alice-doc-2', 1, headers.userid));
+            await waitUntil(() => emitted.length === 2);
+            assert.deepStrictEqual(ensureNotFalsy(lastOfArray(emitted)), []);
+
+            sub.unsubscribe();
+            await col.database.close();
+        });
         it('should stop observing on the server when the client unsubscribes', async () => {
             const col = await humansCollection.create(1);
             const port = await nextPort();

@@ -168,7 +168,6 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
             const rxQuery = this.collection.find(useQuery as any);
             const subscription = rxQuery.$.pipe(
                 concatMap(async (result) => {
-                    const resultData = result.map(doc => removeServerOnlyFields(doc.toJSON()));
 
                     /**
                      * The auth-data might be expired
@@ -186,7 +185,15 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
                         return null;
                     }
 
-                    return resultData;
+                    /**
+                     * The auth data can be different from the one of the connect,
+                     * so the results must be filtered by the current auth data.
+                     */
+                    const docMatcher = getDocAllowedMatcher(this, ensureNotFalsy(authData));
+                    return result
+                        .map(doc => doc.toJSON())
+                        .filter(docData => docMatcher(docData as any))
+                        .map(docData => removeServerOnlyFields(docData));
                 }),
                 takeWhile(f => f !== null),
                 tap({ complete: () => adapter.endResponse(res) }),
