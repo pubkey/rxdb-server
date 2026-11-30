@@ -233,12 +233,17 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
 
             let docsData: RxDocType[] = adapter.getRequestBody(req);
 
+            // Several writes of one request can fail, but the error response can only be sent once.
+            let errorResponseSent = false;
             function onWriteError(err: RxError, docData: RxDocType) {
                 if (err.rxdb && err.code === 'CONFLICT') {
                     // just retry on conflicts
                     docsData.push(docData);
                 } else {
-                    adapter.closeConnection(res, 500, 'Internal Server Error');
+                    if (!errorResponseSent) {
+                        errorResponseSent = true;
+                        adapter.closeConnection(res, 500, 'Internal Server Error');
+                    }
                     throw err;
                 }
             }
@@ -329,6 +334,8 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
             const docDataMatcherWrite = getDocAllowedMatcher(this, ensureNotFalsy(authData));
 
             let ids: string[] = adapter.getRequestBody(req);
+            // Several writes of one request can fail, but the error response can only be sent once.
+            let errorResponseSent = false;
             while (ids.length > 0) {
                 const useIds = ids.slice(0);
                 ids = [];
@@ -357,7 +364,10 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
                                 // just retry on conflicts
                                 ids.push(id);
                             } else {
-                                adapter.closeConnection(res, 500, 'Internal Server Error');
+                                if (!errorResponseSent) {
+                                    errorResponseSent = true;
+                                    adapter.closeConnection(res, 500, 'Internal Server Error');
+                                }
                                 throw err;
                             }
                         }));
