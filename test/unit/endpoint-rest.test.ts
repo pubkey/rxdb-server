@@ -984,6 +984,12 @@ describe('endpoint-rest.test.ts', () => {
             // the second failed write must not cause an unhandled rejection
             await wait(200);
 
+            // the server must still answer requests
+            const client = createRestClient<HumanDocumentType>('http://localhost:' + port + '/' + endpoint.urlPath, headers);
+            await client.set([schemaObjects.humanData('valid-doc', 1, headers.userid)]);
+            const result = await client.query({ selector: {} });
+            assert.deepStrictEqual(result.documents.map(d => d.passportId), ['valid-doc']);
+
             await col.database.close();
         });
         it('should throw an error via handleError when the server rejects a delete', async () => {
