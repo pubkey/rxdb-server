@@ -1,1 +1,1 @@
-- FIX the REST `/set` and `/patch` routes called the `changeValidator` without an `assumedMasterState` when a client revived a deleted document, so a client could change a read-only field by deleting and reviving the document
+- FIX the REST `/set` and `/patch` routes called the `changeValidator` without an `assumedMasterState` when a client revived a deleted document, so a client could change a read-only field by deleting and reviving the document [#484](https://github.com/pubkey/rxdb-server/pull/484)
