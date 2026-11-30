@@ -989,6 +989,45 @@ describe('endpoint-rest.test.ts', () => {
 
             await col.database.close();
         });
+        it('should answer with an error when several documents of a request fail to be written', async () => {
+            const col = await humansCollection.create(0);
+            const port = await nextPort();
+            const server = await createRxServer({
+                adapter: TEST_SERVER_ADAPTER,
+                database: col.database,
+                authHandler,
+                port
+            });
+            const endpoint = await server.addRestEndpoint({
+                name: randomToken(10),
+                collection: col
+            });
+            await server.start();
+
+            // both documents do not match the schema, so both writes fail
+            const response = await fetch('http://localhost:' + port + '/' + endpoint.urlPath + '/set', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...headers
+                },
+                body: JSON.stringify([
+                    { passportId: 'invalid-doc-1' },
+                    { passportId: 'invalid-doc-2' }
+                ])
+            });
+            assert.strictEqual(response.status, 500);
+            // the second failed write must not cause an unhandled rejection
+            await wait(200);
+
+            // the server must still answer requests
+            const client = createRestClient<HumanDocumentType>('http://localhost:' + port + '/' + endpoint.urlPath, headers);
+            await client.set([schemaObjects.humanData('valid-doc', 1, headers.userid)]);
+            const result = await client.query({ selector: {} });
+            assert.deepStrictEqual(result.documents.map(d => d.passportId), ['valid-doc']);
+
+            await col.database.close();
+        });
         it('should throw an error via handleError when the server rejects a delete', async () => {
             const col = await humansCollection.create(1);
             const docs = await col.find().exec();
