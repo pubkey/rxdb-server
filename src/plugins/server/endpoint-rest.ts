@@ -189,7 +189,13 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
                      * The auth data can be different from the one of the connect,
                      * so the results must be filtered by the current auth data.
                      */
-                    const docMatcher = getDocAllowedMatcher(this, ensureNotFalsy(authData));
+                    let docMatcher: (docData: any) => boolean;
+                    try {
+                        docMatcher = getDocAllowedMatcher(this, ensureNotFalsy(authData));
+                    } catch (err) {
+                        // the queryModifier does not allow this auth data, so end the stream
+                        return null;
+                    }
                     return result
                         .map(doc => doc.toJSON())
                         .filter(docData => docMatcher(docData as any))

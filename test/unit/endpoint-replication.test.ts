@@ -950,6 +950,46 @@ describe('endpoint-replication.test.ts', () => {
             eventSource.close();
             await serverCol.database.close();
         });
+        it('should end the pullStream when the queryModifier throws for the current auth data', async () => {
+            const serverCol = await humansCollection.create(0);
+            let currentUserId = headers.userid;
+            const port = await nextPort();
+            const server = await createRxServer({
+                adapter: TEST_SERVER_ADAPTER,
+                database: serverCol.database,
+                authHandler: () => ({
+                    validUntil: Date.now() + 100000,
+                    data: { userid: currentUserId }
+                }),
+                port
+            });
+            const endpoint = await server.addReplicationEndpoint({
+                name: randomToken(10),
+                collection: serverCol,
+                queryModifier: (authData, query) => {
+                    if (authData.data.userid === 'blocked-user') {
+                        throw new Error('user is blocked');
+                    }
+                    return queryModifier(authData, query);
+                }
+            });
+            await server.start();
+
+            let errored = false;
+            const eventSource = new EventSource('http://localhost:' + port + '/' + endpoint.urlPath + '/pullStream', {
+                fetch: customFetchWithFixedHeaders(headers)
+            });
+            eventSource.onerror = () => errored = true;
+            await waitUntil(() => eventSource.readyState === EventSource.OPEN);
+
+            currentUserId = 'blocked-user';
+            await serverCol.insert(schemaObjects.humanData('after-block', 1, headers.userid));
+            // the server must end the stream instead of crashing
+            await waitUntil(() => errored);
+
+            eventSource.close();
+            await serverCol.database.close();
+        });
         it('should only accept the matching documents on the server', async () => {
             const serverCol = await humansCollection.create(0);
             const port = await nextPort();

@@ -259,7 +259,13 @@ export class RxServerReplicationEndpoint<ServerAppType, AuthType, RxDocType> imp
                          * The auth data can be different from the one of the connect,
                          * so the documents must be filtered by the current auth data.
                          */
-                        const docDataMatcherStream = getDocAllowedMatcher(this, authData);
+                        let docDataMatcherStream: (docData: any) => boolean;
+                        try {
+                            docDataMatcherStream = getDocAllowedMatcher(this, authData);
+                        } catch (err) {
+                            // the queryModifier does not allow this auth data, so end the stream
+                            return null;
+                        }
                         const useDocs = changes.documents.filter(d => docDataMatcherStream(d as any));
                         return {
                             documents: useDocs,
