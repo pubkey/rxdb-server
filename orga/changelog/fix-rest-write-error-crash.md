@@ -1,1 +1,1 @@
-- FIX the REST `/set`, `/patch` and `/delete` routes crashed the server process with an unhandled rejection when more than one write of a request failed, because the error response was sent twice
+- FIX the REST `/set`, `/patch` and `/delete` routes crashed the server process with an unhandled rejection when more than one write of a request failed, because the error response was sent twice [#485](https://github.com/pubkey/rxdb-server/pull/485)
