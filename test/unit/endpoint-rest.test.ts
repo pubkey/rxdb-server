@@ -1913,6 +1913,39 @@ describe('endpoint-rest.test.ts', () => {
             assert.strictEqual(docAfter.age, 42);
             await col.database.close();
         });
+        it('should allow reviving an own deleted document when the queryModifier uses a serverOnlyField', async () => {
+            const col = await humansCollection.create(0);
+            const doc = await col.insert({ ...schemaObjects.humanData('owned-deleted'), age: 42 });
+            const docData = doc.toJSON();
+            await doc.remove();
+            const port = await nextPort();
+            const server = await createRxServer({
+                adapter: TEST_SERVER_ADAPTER,
+                database: col.database,
+                authHandler,
+                port
+            });
+            const endpoint = await server.addRestEndpoint({
+                name: randomToken(10),
+                collection: col,
+                queryModifier: (_authData, query) => {
+                    query.selector.age = { $eq: 42 };
+                    return query;
+                },
+                serverOnlyFields: ['age']
+            });
+            await server.start();
+
+            const client = createRestClient<HumanDocumentType>('http://localhost:' + port + '/' + endpoint.urlPath, headers);
+            const clientDocData: any = { ...docData };
+            delete clientDocData.age;
+            await client.set([clientDocData]);
+
+            const docAfter = await col.findOne('owned-deleted').exec(true);
+            assert.strictEqual(docAfter.firstName, docData.firstName);
+            assert.strictEqual(docAfter.age, 42);
+            await col.database.close();
+        });
         it('should not allow clients to overwrite serverOnlyFields via /set', async () => {
             const col = await humansCollection.create(1);
             const doc = await col.findOne().exec(true);

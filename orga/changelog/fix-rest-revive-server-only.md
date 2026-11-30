@@ -1,0 +1,1 @@
+- FIX the REST `/set` and `/patch` routes dropped the server-only fields when a client revived a deleted document, so the write was answered with `403 Forbidden` when the `queryModifier` uses a server-only field [#483](https://github.com/pubkey/rxdb-server/pull/483)
