@@ -279,9 +279,14 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
                         // document via /set, which contradicts the documented
                         // behavior that clients cannot do writes where one of
                         // the serverOnlyFields is set.
-                        const mergedDocData = stripServerOnlyFields(
-                            mergeServerDocumentFields(docData, undefined) as RxDocType
-                        );
+                        // A deleted document that is revived keeps the server-only
+                        // fields that are stored on the server.
+                        const deletedServerDoc = storedDocs.find(d => (d as any)[primaryPath] === id);
+                        const mergedDocData = deletedServerDoc
+                            ? mergeServerDocumentFields(docData, deletedServerDoc as any)
+                            : stripServerOnlyFields(
+                                mergeServerDocumentFields(docData, undefined) as RxDocType
+                            );
                         if (!docDataMatcherWrite(mergedDocData as any)) {
                             adapter.closeConnection(res, 403, 'Forbidden');
                             return;
