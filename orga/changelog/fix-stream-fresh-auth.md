@@ -1,0 +1,1 @@
+- FIX `/pullStream` of the replication endpoint and `/query/observe` of the REST endpoint loaded the current auth data before each event but still filtered the documents by the auth data of the connect, so a client kept getting documents it had lost access to [#482](https://github.com/pubkey/rxdb-server/pull/482)

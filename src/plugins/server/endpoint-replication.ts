@@ -233,7 +233,6 @@ export class RxServerReplicationEndpoint<ServerAppType, AuthType, RxDocType> imp
             }
 
             adapter.setSSEHeaders(res);
-            const docDataMatcherStream = getDocAllowedMatcher(this, ensureNotFalsy(authData));
             const subscription = replicationHandler.masterChangeStream$.pipe(
                 concatMap(async (changes) => {
                     /**
@@ -256,6 +255,17 @@ export class RxServerReplicationEndpoint<ServerAppType, AuthType, RxDocType> imp
                     if (changes === 'RESYNC') {
                         return changes;
                     } else {
+                        /**
+                         * The auth data can be different from the one of the connect,
+                         * so the documents must be filtered by the current auth data.
+                         */
+                        let docDataMatcherStream: (docData: any) => boolean;
+                        try {
+                            docDataMatcherStream = getDocAllowedMatcher(this, authData);
+                        } catch (err) {
+                            // the queryModifier does not allow this auth data, so end the stream
+                            return null;
+                        }
                         const useDocs = changes.documents.filter(d => docDataMatcherStream(d as any));
                         return {
                             documents: useDocs,
