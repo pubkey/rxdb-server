@@ -283,9 +283,12 @@ export class RxServerRestEndpoint<ServerAppType, AuthType, RxDocType> implements
                         // inconsistent with the replication endpoint and the
                         // documented contract that the validator gates all
                         // changes.
+                        // A deleted document that is revived is a change of the stored
+                        // document, so the changeValidator gets the stored state.
+                        const deletedStoredDoc = storedDocs.find(d => (d as any)[primaryPath] === id);
                         const isAllowed = this.changeValidator(authData, {
                             newDocumentState: removeServerOnlyFields(docData as any),
-                            assumedMasterState: undefined
+                            assumedMasterState: removeServerOnlyFields(deletedStoredDoc as any)
                         });
                         if (!isAllowed) {
                             adapter.closeConnection(res, 403, 'Forbidden');

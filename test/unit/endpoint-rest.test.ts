@@ -1175,6 +1175,57 @@ describe('endpoint-rest.test.ts', () => {
 
             await col.database.close();
         });
+        it('should run the changeValidator against the stored state when a deleted document is revived', async () => {
+            const col = await humansCollection.create(0);
+            const ownDoc = await col.insert(schemaObjects.humanData('readonly-deleted-doc', 30, headers.userid));
+            await ownDoc.remove();
+
+            const port = await nextPort();
+            const server = await createRxServer({
+                adapter: TEST_SERVER_ADAPTER,
+                database: col.database,
+                authHandler,
+                port
+            });
+            const endpoint = await server.addRestEndpoint({
+                name: randomToken(10),
+                collection: col,
+                queryModifier,
+                // the age can only be set on inserts, not changed later
+                changeValidator: (_authData, change) => {
+                    if (!change.assumedMasterState) {
+                        return true;
+                    }
+                    return change.newDocumentState.age === change.assumedMasterState.age;
+                }
+            });
+            await server.start();
+            const client = createRestClient<HumanDocumentType>('http://localhost:' + port + '/' + endpoint.urlPath, headers);
+
+            await assertThrows(
+                () => client.set([{
+                    passportId: 'readonly-deleted-doc',
+                    firstName: headers.userid,
+                    lastName: 'revived',
+                    age: 99
+                }]),
+                Error,
+                'Forbidden'
+            );
+            const docAfter = await col.findOne('readonly-deleted-doc').exec();
+            assert.strictEqual(docAfter, null);
+
+            await client.set([{
+                passportId: 'readonly-deleted-doc',
+                firstName: headers.userid,
+                lastName: 'revived',
+                age: 30
+            }]);
+            const revivedDoc = await col.findOne('readonly-deleted-doc').exec(true);
+            assert.strictEqual(revivedDoc.lastName, 'revived');
+
+            await col.database.close();
+        });
         it('should not write any document when one document of the request is not allowed', async () => {
             const col = await humansCollection.create(0);
             const port = await nextPort();
