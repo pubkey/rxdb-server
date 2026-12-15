@@ -73,7 +73,7 @@
     "test:integration:mongodb": "(cd test-integration && npm run transpile && npm run test:node:mongodb)"
   },
   "peerDependencies": {
-    "rxdb": "17.7.1",
+    "rxdb": "17.7.2",
     "rxjs": "*"
   },
   "dependencies": {
@@ -103,7 +103,7 @@
     "get-port": "5.1.1",
     "mocha": "12.0.3",
     "rimraf": "6.1.3",
-    "rxdb": "https://github.com/pubkey/rxdb/archive/d0920fe89f1dde06508c7dff2adf01d184257bba.tar.gz",
+    "rxdb": "https://github.com/pubkey/rxdb/archive/a897f32a2f44d70e1c6bc856b8d9b8ceba94c278.tar.gz",
     "rxjs": "7.8.2",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
