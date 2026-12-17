@@ -21,6 +21,7 @@ import {
     schemas,
     humansCollection,
     ensureReplicationHasNoErrors,
+    ensureReplicationEndpointIsValid,
     isFastMode,
     HumanDocumentType,
     humanDefault,
@@ -120,6 +121,50 @@ describe('endpoint-replication.test.ts', () => {
 
             await replicationState.cancel();
             await col.database.close();
+            await clientCol.database.close();
+        });
+        it('the endpoint must be valid according to the replication endpoint tester', async function () {
+            this.timeout(1000 * 120);
+            const serverCol = await humansCollection.create(0);
+            const port = await nextPort();
+            const server = await createRxServer({
+                adapter: TEST_SERVER_ADAPTER,
+                database: serverCol.database,
+                authHandler,
+                port
+            });
+            const endpoint = await server.addReplicationEndpoint({
+                name: randomToken(10),
+                collection: serverCol
+            });
+            await server.start();
+            const clientCol = await humansCollection.create(0);
+            const url = 'http://localhost:' + port + '/' + endpoint.urlPath;
+            const replicationState = await replicateServer({
+                collection: clientCol,
+                replicationIdentifier: randomToken(10),
+                url,
+                headers,
+                live: true,
+                push: {},
+                pull: {},
+                eventSource: EventSource
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInSync();
+
+            await ensureReplicationEndpointIsValid(replicationState, {
+                createDocument: id => ({
+                    passportId: id,
+                    firstName: 'alice',
+                    lastName: 'bob',
+                    age: 1
+                }),
+                modifyDocument: doc => ({ ...doc, age: doc.age + 1 })
+            });
+
+            await replicationState.cancel();
+            await serverCol.database.close();
             await clientCol.database.close();
         });
         it('create read update delete', async () => {
