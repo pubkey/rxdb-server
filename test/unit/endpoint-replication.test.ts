@@ -21,12 +21,12 @@ import {
     schemas,
     humansCollection,
     ensureReplicationHasNoErrors,
-    ensureReplicationEndpointIsValid,
     isFastMode,
     HumanDocumentType,
     humanDefault,
     randomStringWithSpecialChars
 } from 'rxdb/plugins/test-utils';
+import { ensureReplicationEndpointIsValid } from 'rxdb/plugins/replication-endpoint-tester';
 import { nextPort, customFetchWithFixedHeaders } from './test-helpers.ts';
 import { wait, waitUntil } from 'async-test-util';
 import { EventSource } from 'eventsource';
@@ -160,7 +160,7 @@ describe('endpoint-replication.test.ts', () => {
                     lastName: 'bob',
                     age: 1
                 }),
-                modifyDocument: doc => ({ ...doc, age: doc.age + 1 })
+                modifyDocument: (doc: HumanDocumentType) => ({ ...doc, age: doc.age + 1 })
             });
 
             await replicationState.cancel();
