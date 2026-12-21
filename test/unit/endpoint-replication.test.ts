@@ -154,8 +154,8 @@ describe('endpoint-replication.test.ts', () => {
             await replicationState.awaitInSync();
 
             await ensureReplicationEndpointIsValid(replicationState, {
-                createDocument: id => ({
-                    passportId: id,
+                createDocument: () => ({
+                    passportId: randomToken(12),
                     firstName: 'alice',
                     lastName: 'bob',
                     age: 1
