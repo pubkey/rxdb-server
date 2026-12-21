@@ -160,7 +160,7 @@ describe('endpoint-replication.test.ts', () => {
                     lastName: 'bob',
                     age: 1
                 }),
-                modifyDocument: (doc: HumanDocumentType) => ({ ...doc, age: doc.age + 1 })
+                modifyDocument: (doc: HumanDocumentType) => ({ ...doc, age: (doc.age ?? 0) + 1 })
             });
 
             await replicationState.cancel();
