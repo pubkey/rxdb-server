@@ -140,7 +140,7 @@ describe('endpoint-replication.test.ts', () => {
             await server.start();
             const clientCol = await humansCollection.create(0);
             const url = 'http://localhost:' + port + '/' + endpoint.urlPath;
-            const replicationState = await replicateServer({
+            const replicationState = await replicateServer<HumanDocumentType>({
                 collection: clientCol,
                 replicationIdentifier: randomToken(10),
                 url,
