@@ -1,1 +1,0 @@
-- ADD test that checks the replication endpoint with the replication endpoint tester of RxDB
