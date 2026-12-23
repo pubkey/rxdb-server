@@ -73,7 +73,7 @@
     "test:integration:mongodb": "(cd test-integration && npm run transpile && npm run test:node:mongodb)"
   },
   "peerDependencies": {
-    "rxdb": "17.7.2",
+    "rxdb": "17.8.0",
     "rxjs": "*"
   },
   "dependencies": {
