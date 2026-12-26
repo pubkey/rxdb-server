@@ -14,7 +14,7 @@
     "server"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
   },
   "types": "./dist/types/index.d.ts",
   "sideEffects": false,
