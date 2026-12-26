@@ -103,7 +103,7 @@
     "get-port": "5.1.1",
     "mocha": "12.0.3",
     "rimraf": "6.1.3",
-    "rxdb": "https://github.com/pubkey/rxdb/archive/c5d404258bd3d40deafed6fb4a5d9a5f2d27483e.tar.gz",
+    "rxdb": "https://github.com/pubkey/rxdb/archive/01cc837451263886a8a7b63077baacbbdb42861d.tar.gz",
     "rxjs": "7.8.2",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
