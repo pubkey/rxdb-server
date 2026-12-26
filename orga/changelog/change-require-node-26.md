@@ -1,0 +1,1 @@
+- CHANGE RxDB Server requires Node.js 26 or newer (`engines.node` is now `>=26`), same as RxDB core. On Node.js 22 and 24, V8 stops running all `FinalizationRegistry` callbacks in the process after a `FinalizationRegistry` with pending callbacks was garbage collected, so RxDB could no longer release collected documents from memory. See https://github.com/pubkey/rxdb/pull/10372
